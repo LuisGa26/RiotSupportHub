@@ -1,0 +1,35 @@
+name: Build RiotSupportHub APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '*.zip'
+      - '.github/workflows/android.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Prepare project
+        run: |
+          mkdir source
+          unzip -q ./*.zip -d source
+          WRAPPER=$(find source -name gradlew -type f | head -n 1)
+          if [ -z "$WRAPPER" ]; then
+            echo "No se encontró gradlew"
+            exit 1
+          fi
+          cd "$(dirname "$WRAPPER")"
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: RiotSupportHub-APK
+          path: '**/build/outputs/apk/debug/*.apk'
